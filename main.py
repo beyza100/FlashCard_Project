@@ -1,0 +1,84 @@
+from operator import iconcat
+from tkinter import PhotoImage, Button, Canvas
+from tkinter import Tk
+import pandas
+import random
+
+
+BACKGROUND_COLOR = "#B1DDC6"
+current_card={}
+to_learn={}
+
+
+try:
+    data=pandas.read_csv("data/word_to_learn.csv")
+except FileNotFoundError:
+    original_data=pandas.read_csv("data/french_words.csv")
+    original_data.to_dict(orient="records")
+else:
+    to_learn=data.to_dict(orient="records")
+
+
+
+def next_card():
+    global current_card,flip_timer
+    screen.after_cancel(flip_timer)
+    current_card=random.choice(to_learn)
+    canvas.itemconfig(card_title,text="French",fill="black")
+    canvas.itemconfig(card_word,text=current_card["French"],fill="black")
+    canvas.itemconfig(card_back,image=old_image)
+    flip_timer=screen.after(3000, func=flip_card)
+
+
+def flip_card():
+    canvas.itemconfig(card_title, text="English",fill="white")
+    canvas.itemconfig(card_word, text=current_card["English"],fill="white")
+    canvas.itemconfig(old_image,image=card_back)
+
+def is_known():
+    to_learn.remove(current_card)
+    data=pandas.DataFrame(to_learn)
+    data.to_csv("data/word_to_learn.csv",index=False)
+    next_card()
+
+
+screen=Tk()
+screen.title("Flash Card")
+screen.config(bg="#B1DDC6", padx=50, pady=50)
+
+flip_timer=screen.after(3000,func=flip_card)
+
+
+canvas=Canvas(height=526,width=800)
+card_front=PhotoImage(file="images/card_front.png")
+card_back=PhotoImage(file="images/card_back.png")
+
+old_image=canvas.create_image(400,263,image=card_front)
+
+
+
+
+
+
+card_title=canvas.create_text(400,150,text="",font=("Arial",40,"italic"))
+card_word=canvas.create_text(400,263,text="",font=("Arial",40,"bold"))
+canvas.config(bg=BACKGROUND_COLOR,highlightthickness=0)
+canvas.grid(row=0,column=0,columnspan=2)
+
+
+
+second_image=PhotoImage(file="images\wrong.png")
+button1=Button(screen,image=second_image,command=next_card)
+button1.grid(row=1,column=0)
+
+third_image=PhotoImage(file="images/right.png")
+button2=Button(screen,image=third_image,command=is_known)
+button2.grid(row=1,column=1)
+
+
+
+next_card()
+
+
+
+screen.mainloop()
